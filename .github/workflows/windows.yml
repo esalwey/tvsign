@@ -73,10 +73,20 @@ jobs:
             choco install innosetup -y --no-progress
           }
 
-      - name: Version from tag
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Version from tag or release candidate branch
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/heads/windows-'))
         run: |
-          $v = "${{ github.ref_name }}".Substring(1)
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            $v = $env:GITHUB_REF_NAME.Substring(1)
+          } elseif ($env:GITHUB_REF_NAME -match '^windows-(\d+\.\d+\.\d+-rc\.\d+)$') {
+            $v = $Matches[1]
+            $baseVersion = (Get-Content windows/version.txt -Raw).Trim()
+            if ($v.Split('-')[0] -ne $baseVersion) {
+              throw "Release candidate version $v does not match source version $baseVersion."
+            }
+          } else {
+            throw "Invalid Windows release candidate branch: $env:GITHUB_REF_NAME"
+          }
           Set-Content -NoNewline -Encoding utf8NoBOM windows/version.txt $v
           "TVSIGN_VERSION=$v" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
 
