@@ -298,6 +298,13 @@ impl AnisetteData {
         plist
     }
 
+    pub(crate) fn password_headers(&self) -> Result<HeaderMap, Error> {
+        let mut headers = self.grandslam_headers(false)?;
+        headers.insert("X-Apple-I-Client-Bundle-Id", HeaderValue::from_static("com.esalwey.tvsign"));
+        headers.insert("X-Apple-Client-App-Name", HeaderValue::from_static("tvsign"));
+        Ok(headers)
+    }
+
     /// Value of a header (name compared without case), unchanged.
     pub fn get_header(&self, header: &str) -> Result<String, Error> {
         let wanted = header.to_lowercase();
@@ -395,6 +402,14 @@ mod tests {
         assert_eq!(d.get_header("x-apple-i-md").unwrap(), "Mixed/Case+OTP==");
         assert_eq!(d.get_header("X-APPLE-LOCALE").unwrap(), "en_US");
         assert!(d.get_header("x-nothing").is_err());
+    }
+
+    #[test]
+    fn password_exchange_identifies_tvsign() {
+        let h = data(WINDOWS).password_headers().unwrap();
+        assert_eq!(h["X-Apple-I-Client-Bundle-Id"], "com.esalwey.tvsign");
+        assert_eq!(h["X-Apple-Client-App-Name"], "tvsign");
+        assert!(!data(WINDOWS).grandslam_headers(false).unwrap().contains_key("X-Apple-Client-App-Name"));
     }
 
     #[test]
