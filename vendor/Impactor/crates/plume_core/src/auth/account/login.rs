@@ -126,6 +126,7 @@ pub(crate) enum InitStep {
 pub(crate) fn data_refusal(answer: &Dictionary) -> Option<&'static str> {
     match check_error(answer) {
         Err(Error::AuthSrpWithMessage(-80045, _)) => Some("-80045"),
+        Err(Error::AuthSrpWithMessage(-29004, _)) => Some("-29004"),
         Err(Error::AuthSrpWithMessage(-45061, _)) => Some("-45061"),
         Err(Error::AuthSrpWithMessage(-22421, _)) => Some("-22421"),
         Err(Error::AuthSrpWithMessage(-22409, _)) => Some("-22409"),
@@ -273,7 +274,7 @@ async fn send_init(
     let mut buffer = Vec::new();
     plist::to_writer_xml(&mut buffer, &init_packet)?;
 
-    let headers = anisette.grandslam_headers(false)?;
+    let headers = anisette.password_headers()?;
     let url = gsa_url(GSA_SERVICE);
     let res = send_with_retry(|| {
         client
@@ -635,7 +636,7 @@ impl Account {
         let mut buffer = Vec::new();
         plist::to_writer_xml(&mut buffer, &challenge_packet)?;
 
-        let headers = anisette.grandslam_headers(false)?;
+        let headers = anisette.password_headers()?;
         let url = gsa_url(GSA_SERVICE);
         let res = send_with_retry(|| {
             self.client
@@ -888,6 +889,7 @@ mod tests {
     fn the_refusals_that_point_at_the_anisette_data_are_these() {
         for (entries, reason) in [
             (REFUSED, "-80045"),
+            ("<key>ec</key><integer>-29004</integer>", "-29004"),
             ("<key>ec</key><integer>-45061</integer>", "-45061"),
             ("<key>ec</key><integer>-22421</integer>", "-22421"),
             ("<key>ec</key><integer>-22409</integer>", "-22409"),

@@ -865,6 +865,10 @@ fn the_synchronization_gives_new_anisette_data_to_every_following_request() {
     assert!(asked[0]["device_id"].is_string() && asked[0]["md_lu"].is_string());
 
     // first init with the old password, the retried init and complete with the new one
+    for r in run.service_requests() {
+        assert_eq!(r.headers["x-apple-i-client-bundle-id"], "com.esalwey.tvsign");
+        assert_eq!(r.headers["x-apple-client-app-name"], "tvsign");
+    }
     let otps: Vec<String> = run
         .service_requests()
         .iter()
